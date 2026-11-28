@@ -186,24 +186,11 @@ fun AlbumPerfilScreen(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                            Text(
+                                text = "Modo Personal Offline · Tus fotos, avatares y lugares se guardan solo en tu teléfono (sin subir nada a la nube).",
+                                style = MaterialTheme.typography.labelMedium,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-                            ) {
-                                Text(
-                                    text = "Modo Invitado (guardado en este dispositivo)",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                OutlinedButton(
-                                    onClick = onSwitchToGoogleSignIn,
-                                    modifier = Modifier.testTag("guest_upgrade_google_btn")
-                                ) {
-                                    Text("Ir a Google")
-                                }
-                            }
+                            )
                         }
                     }
 

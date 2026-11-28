@@ -2,9 +2,12 @@ package com.example.data
 
 import android.content.Context
 import com.example.model.AlbumPhoto
+import com.example.model.ForumComment
+import com.example.model.ForumPost
 import com.example.model.RecommendedSpot
 import com.example.model.UnlockedAvatar
 import com.example.model.UserProfile
+import com.google.firebase.Timestamp
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,6 +33,85 @@ class LocalGuestStore(context: Context) {
 
     private val _spots = MutableStateFlow(loadSpots())
     val spots: StateFlow<List<RecommendedSpot>> = _spots.asStateFlow()
+
+    private val _posts = MutableStateFlow(loadPosts())
+    val posts: StateFlow<List<ForumPost>> = _posts.asStateFlow()
+
+    private val _commentsByPost = MutableStateFlow(loadComments())
+
+    fun commentsForPost(postId: String): List<ForumComment> =
+        _commentsByPost.value[postId].orEmpty()
+
+    fun createPost(
+        speciesName: String,
+        zone: String,
+        category: String,
+        title: String,
+        body: String,
+        photoBase64: String,
+        locationHint: String
+    ) {
+        val currentProfile = _profile.value
+        val newPost = ForumPost(
+            id = UUID.randomUUID().toString(),
+            authorId = "guest_local",
+            authorName = currentProfile.displayName.ifBlank { "Mi Bitácora" },
+            authorAvatarUrl = currentProfile.activeAvatarUrl,
+            speciesName = speciesName.trim().take(100),
+            zone = zone,
+            category = category,
+            title = title.trim().take(120),
+            body = body.trim().take(1500),
+            photoBase64 = photoBase64,
+            locationHint = locationHint.trim().take(120),
+            visibility = "local",
+            likesCount = 0L,
+            commentsCount = 0L,
+            createdAt = Timestamp.now(),
+            updatedAt = Timestamp.now()
+        )
+        val updated = listOf(newPost) + _posts.value
+        _posts.value = updated
+        persistPosts(updated)
+    }
+
+    fun toggleLikePost(postId: String, increment: Boolean) {
+        val updated = _posts.value.map { post ->
+            if (post.id == postId) {
+                post.copy(likesCount = (post.likesCount + if (increment) 1L else -1L).coerceAtLeast(0L))
+            } else post
+        }
+        _posts.value = updated
+        persistPosts(updated)
+    }
+
+    fun addComment(postId: String, text: String): List<ForumComment> {
+        val currentProfile = _profile.value
+        val comment = ForumComment(
+            id = UUID.randomUUID().toString(),
+            postId = postId,
+            authorId = "guest_local",
+            authorName = currentProfile.displayName.ifBlank { "Mi Bitácora" },
+            authorAvatarUrl = currentProfile.activeAvatarUrl,
+            text = text.trim().take(500),
+            visibility = "local",
+            createdAt = Timestamp.now()
+        )
+        val map = _commentsByPost.value.toMutableMap()
+        val listForPost = map[postId].orEmpty() + comment
+        map[postId] = listForPost
+        _commentsByPost.value = map
+        persistComments(map)
+
+        val updatedPosts = _posts.value.map { post ->
+            if (post.id == postId) {
+                post.copy(commentsCount = listForPost.size.toLong())
+            } else post
+        }
+        _posts.value = updatedPosts
+        persistPosts(updatedPosts)
+        return listForPost
+    }
 
     fun savePhotoAndUnlockAvatar(photo: AlbumPhoto, avatarUrl: String): Boolean {
         val current = _photos.value.toMutableList()
@@ -94,7 +176,7 @@ class LocalGuestStore(context: Context) {
 
     fun saveSpot(spot: RecommendedSpot) {
         val id = spot.id.ifBlank { UUID.randomUUID().toString() }
-        val saved = spot.copy(id = id, authorId = "guest_local", authorName = "Explorador Invitado")
+        val saved = spot.copy(id = id, authorId = "guest_local", authorName = "Mi Bitácora")
         val updated = listOf(saved) + _spots.value
         _spots.value = updated
         persistSpots(updated)
@@ -290,5 +372,103 @@ class LocalGuestStore(context: Context) {
             })
         }
         prefs.edit().putString("guest_spots", arr.toString()).apply()
+    }
+
+    private fun loadPosts(): List<ForumPost> {
+        val raw = prefs.getString("guest_posts", null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { idx ->
+                val o = arr.getJSONObject(idx)
+                val ts = Timestamp(java.util.Date(o.optLong("createdMillis", System.currentTimeMillis())))
+                ForumPost(
+                    id = o.optString("id"),
+                    authorId = "guest_local",
+                    authorName = o.optString("authorName", "Mi Bitácora"),
+                    authorAvatarUrl = o.optString("authorAvatarUrl", ""),
+                    speciesName = o.optString("speciesName", ""),
+                    zone = o.optString("zone", "Zona Centro"),
+                    category = o.optString("category", "Avistamiento"),
+                    title = o.optString("title", ""),
+                    body = o.optString("body", ""),
+                    photoBase64 = o.optString("photoBase64", ""),
+                    locationHint = o.optString("locationHint", ""),
+                    visibility = "local",
+                    likesCount = o.optLong("likesCount", 0L),
+                    commentsCount = o.optLong("commentsCount", 0L),
+                    createdAt = ts,
+                    updatedAt = ts
+                )
+            }
+        }.getOrElse { emptyList() }
+    }
+
+    private fun persistPosts(list: List<ForumPost>) {
+        val arr = JSONArray()
+        list.forEach { p ->
+            arr.put(JSONObject().apply {
+                put("id", p.id)
+                put("authorName", p.authorName)
+                put("authorAvatarUrl", p.authorAvatarUrl)
+                put("speciesName", p.speciesName)
+                put("zone", p.zone)
+                put("category", p.category)
+                put("title", p.title)
+                put("body", p.body)
+                put("photoBase64", p.photoBase64)
+                put("locationHint", p.locationHint)
+                put("likesCount", p.likesCount)
+                put("commentsCount", p.commentsCount)
+                put("createdMillis", p.createdAt?.toDate()?.time ?: System.currentTimeMillis())
+            })
+        }
+        prefs.edit().putString("guest_posts", arr.toString()).apply()
+    }
+
+    private fun loadComments(): Map<String, List<ForumComment>> {
+        val raw = prefs.getString("guest_comments", null) ?: return emptyMap()
+        return runCatching {
+            val obj = JSONObject(raw)
+            val result = mutableMapOf<String, List<ForumComment>>()
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val postId = keys.next()
+                val arr = obj.getJSONArray(postId)
+                val list = (0 until arr.length()).map { idx ->
+                    val o = arr.getJSONObject(idx)
+                    val ts = Timestamp(java.util.Date(o.optLong("createdMillis", System.currentTimeMillis())))
+                    ForumComment(
+                        id = o.optString("id"),
+                        postId = postId,
+                        authorId = "guest_local",
+                        authorName = o.optString("authorName", "Mi Bitácora"),
+                        authorAvatarUrl = o.optString("authorAvatarUrl", ""),
+                        text = o.optString("text", ""),
+                        visibility = "local",
+                        createdAt = ts
+                    )
+                }
+                result[postId] = list
+            }
+            result
+        }.getOrElse { emptyMap() }
+    }
+
+    private fun persistComments(map: Map<String, List<ForumComment>>) {
+        val root = JSONObject()
+        map.forEach { (postId, list) ->
+            val arr = JSONArray()
+            list.forEach { c ->
+                arr.put(JSONObject().apply {
+                    put("id", c.id)
+                    put("authorName", c.authorName)
+                    put("authorAvatarUrl", c.authorAvatarUrl)
+                    put("text", c.text)
+                    put("createdMillis", c.createdAt?.toDate()?.time ?: System.currentTimeMillis())
+                })
+            }
+            root.put(postId, arr)
+        }
+        prefs.edit().putString("guest_comments", root.toString()).apply()
     }
 }

@@ -102,99 +102,40 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AvesAppRoot() {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
-
-    val firebaseReady = remember(context) { AuthRepository.isFirebaseConfigured(context) }
-
-    var currentUser by remember {
-        mutableStateOf(if (firebaseReady) Firebase.auth.currentUser else null)
+    val prefs = remember(context) {
+        context.applicationContext.getSharedPreferences("aves_personal_mode", android.content.Context.MODE_PRIVATE)
     }
-    var isGuestMode by rememberSaveable { mutableStateOf(false) }
-
-    DisposableEffect(firebaseReady) {
-        if (!firebaseReady) {
-            onDispose { }
-        } else {
-            val listener = FirebaseAuth.AuthStateListener { auth ->
-                currentUser = auth.currentUser
-                if (auth.currentUser != null) {
-                    isGuestMode = false
-                }
-            }
-            Firebase.auth.addAuthStateListener(listener)
-            onDispose {
-                Firebase.auth.removeAuthStateListener(listener)
-            }
-        }
+    var isGuestMode by rememberSaveable {
+        mutableStateOf(prefs.getBoolean("entered_local_mode", false))
     }
 
-    LaunchedEffect(firebaseReady) {
-        if (firebaseReady && Firebase.auth.currentUser == null && !isGuestMode) {
-            AuthRepository.attemptAutoSignIn(
-                context = context,
-                credentialManager = credentialManager,
-                scope = scope,
-                onAuthSuccess = {
-                    isGuestMode = false
-                    currentUser = Firebase.auth.currentUser
-                },
-                onUnauthenticated = { }
-            )
-        }
-    }
-
-    val user = currentUser
-    if (user == null && !isGuestMode) {
+    if (!isGuestMode) {
         AvesDeChileTheme {
             AuthGateScreen(
                 onAuthSuccess = {
-                    isGuestMode = false
-                    currentUser = if (firebaseReady) Firebase.auth.currentUser else null
+                    prefs.edit().putBoolean("entered_local_mode", true).apply()
+                    isGuestMode = true
                 },
                 onContinueAsGuest = {
+                    prefs.edit().putBoolean("entered_local_mode", true).apply()
                     isGuestMode = true
                 }
             )
         }
     } else {
-        val activeUid = user?.uid ?: "guest_local"
-        val guestActive = user == null && isGuestMode
+        val activeUid = "guest_local"
         key(activeUid) {
             val app = context.applicationContext as Application
             val viewModel: AvesViewModel = viewModel(
                 key = activeUid,
-                factory = AvesViewModel.Factory(app, activeUid, guestActive)
+                factory = AvesViewModel.Factory(app, activeUid, true)
             )
             AuthenticatedAvesShell(
                 viewModel = viewModel,
-                onSwitchToGoogleSignIn = {
-                    AuthRepository.onGoogleSignInClicked(
-                        context = context,
-                        credentialManager = credentialManager,
-                        scope = scope,
-                        onAuthSuccess = {
-                            isGuestMode = false
-                            currentUser = Firebase.auth.currentUser
-                        },
-                        onAuthError = {
-                            isGuestMode = false
-                        }
-                    )
-                },
+                onSwitchToGoogleSignIn = { },
                 onSignOut = {
-                    if (guestActive) {
-                        isGuestMode = false
-                    } else {
-                        AuthRepository.signOut(
-                            credentialManager = credentialManager,
-                            scope = scope,
-                            onSignOutComplete = {
-                                isGuestMode = false
-                                currentUser = null
-                            }
-                        )
-                    }
+                    prefs.edit().putBoolean("entered_local_mode", false).apply()
+                    isGuestMode = false
                 }
             )
         }

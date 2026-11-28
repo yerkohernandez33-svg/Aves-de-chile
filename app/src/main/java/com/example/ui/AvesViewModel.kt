@@ -169,7 +169,7 @@ class AvesViewModel(
     }
 
     val forumPosts: StateFlow<List<ForumPost>> = if (isGuestMode || firestoreRepo == null) {
-        flowOf(emptyList<ForumPost>()).stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+        guestStore.posts
     } else {
         firestoreRepo.observeForumPosts()
             .catch { e ->
@@ -663,14 +663,28 @@ class AvesViewModel(
         bitmap: Bitmap? = null,
         locationHint: String = ""
     ) {
-        val repo = firestoreRepo ?: return
+        val base64 = bitmap?.let { GeminiBirdIdentifier.encodeThumbnailBase64(it) }.orEmpty()
+        val resolvedLocation = locationHint.ifBlank { _locationBiome.value.placeLabel }
+        val repo = firestoreRepo
+        if (isGuestMode || repo == null) {
+            guestStore.createPost(
+                speciesName = speciesName,
+                zone = zone.label,
+                category = category,
+                title = title,
+                body = body,
+                photoBase64 = base64,
+                locationHint = resolvedLocation
+            )
+            _snackbarMessage.value = "Registro guardado en tu bitácora local."
+            return
+        }
         val profile = userProfile.value
         val displayName = profile?.displayName?.takeIf { it.isNotBlank() }
-            ?: (if (!isGuestMode) runCatching { Firebase.auth.currentUser?.displayName }.getOrNull() else null)
+            ?: runCatching { Firebase.auth.currentUser?.displayName }.getOrNull()
             ?: "Observador Chileno"
         val avatarUrl = profile?.activeAvatarUrl.orEmpty()
         viewModelScope.launch {
-            val base64 = bitmap?.let { GeminiBirdIdentifier.encodeThumbnailBase64(it) }.orEmpty()
             repo.createForumPost(
                 authorName = displayName,
                 authorAvatarUrl = avatarUrl,
@@ -680,7 +694,7 @@ class AvesViewModel(
                 title = title,
                 body = body,
                 photoBase64 = base64,
-                locationHint = locationHint.ifBlank { _locationBiome.value.placeLabel }
+                locationHint = resolvedLocation
             ).fold(
                 onSuccess = {
                     _snackbarMessage.value = "Publicación compartida en el foro."
@@ -693,17 +707,27 @@ class AvesViewModel(
     }
 
     fun toggleLikePost(postId: String) {
-        val repo = firestoreRepo ?: return
         val alreadyLiked = _likedPostIds.value.contains(postId)
         val newSet = if (alreadyLiked) _likedPostIds.value - postId else _likedPostIds.value + postId
         _likedPostIds.value = newSet
+        val repo = firestoreRepo
+        if (isGuestMode || repo == null) {
+            guestStore.toggleLikePost(postId, increment = !alreadyLiked)
+            return
+        }
         viewModelScope.launch {
             repo.toggleLikePost(postId, increment = !alreadyLiked)
         }
     }
 
     fun observeCommentsForPost(postId: String) {
-        val repo = firestoreRepo ?: return
+        val repo = firestoreRepo
+        if (isGuestMode || repo == null) {
+            commentsJob?.cancel()
+            commentsJob = null
+            _activeComments.value = guestStore.commentsForPost(postId)
+            return
+        }
         commentsJob?.cancel()
         commentsJob = viewModelScope.launch {
             repo.observeForumComments(postId)
@@ -724,10 +748,14 @@ class AvesViewModel(
     }
 
     fun addComment(postId: String, text: String) {
-        val repo = firestoreRepo ?: return
+        val repo = firestoreRepo
+        if (isGuestMode || repo == null) {
+            _activeComments.value = guestStore.addComment(postId, text)
+            return
+        }
         val profile = userProfile.value
         val displayName = profile?.displayName?.takeIf { it.isNotBlank() }
-            ?: (if (!isGuestMode) runCatching { Firebase.auth.currentUser?.displayName }.getOrNull() else null)
+            ?: runCatching { Firebase.auth.currentUser?.displayName }.getOrNull()
             ?: "Observador Chileno"
         val avatarUrl = profile?.activeAvatarUrl.orEmpty()
         viewModelScope.launch {

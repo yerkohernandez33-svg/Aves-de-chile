@@ -155,7 +155,12 @@ fun ForoScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
-                if (isGuestMode) {
+                if (weeklyLeaders.isNotEmpty()) {
+                    item(key = "weekly_leaderboard") {
+                        WeeklyLeaderboardCard(leaders = weeklyLeaders)
+                    }
+                }
+                if (visiblePosts.isEmpty()) {
                     item {
                         Card(
                             shape = RoundedCornerShape(20.dp),
@@ -168,90 +173,54 @@ fun ForoScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
-                                    text = "Foro exclusivo para cuentas Google",
+                                    text = if (isGuestMode) "Tu bitácora personal está vacía"
+                                    else "Aún no hay publicaciones en esta zona",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 Text(
-                                    text = "Estás explorando en Modo Invitado. Inicia sesión con Google para leer avistamientos de la comunidad, comentar y compartir tus propias fotos.",
+                                    text = if (isGuestMode)
+                                        "Registra tus avistamientos, fotos y notas de terreno. Todo se guarda solo en la memoria de tu teléfono."
+                                    else
+                                        "Sé el primero en compartir un avistamiento o consejo de ruta con la comunidad.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                                Spacer(Modifier.height(14.dp))
-                                Button(
-                                    onClick = onRequestGoogleSignIn,
-                                    modifier = Modifier.testTag("forum_guest_signin_btn")
-                                ) {
-                                    Text("Iniciar sesión con Google")
+                                Spacer(Modifier.height(12.dp))
+                                Button(onClick = { showCreateDialog = true }) {
+                                    Text("Registrar avistamiento")
                                 }
                             }
                         }
                     }
                 } else {
-                    item(key = "weekly_leaderboard") {
-                        WeeklyLeaderboardCard(leaders = weeklyLeaders)
-                    }
-                    if (visiblePosts.isEmpty()) {
-                        item {
-                            Card(
-                                shape = RoundedCornerShape(20.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(24.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = "Aún no hay publicaciones en esta zona",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Spacer(Modifier.height(6.dp))
-                                    Text(
-                                        text = "Sé el primero en compartir un avistamiento o consejo de ruta con la comunidad.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    Button(onClick = { showCreateDialog = true }) {
-                                        Text("Publicar avistamiento")
-                                    }
-                                }
+                    items(visiblePosts, key = { it.id }) { post ->
+                        val isLiked = likedPostIds.contains(post.id)
+                        ForumPostCard(
+                            post = post,
+                            isLiked = isLiked,
+                            onToggleLike = { onToggleLike(post.id) },
+                            onOpenComments = {
+                                commentsTargetPost = post
+                                onOpenComments(post.id)
                             }
-                        }
-                    } else {
-                        items(visiblePosts, key = { it.id }) { post ->
-                            val isLiked = likedPostIds.contains(post.id)
-                            ForumPostCard(
-                                post = post,
-                                isLiked = isLiked,
-                                onToggleLike = { onToggleLike(post.id) },
-                                onOpenComments = {
-                                    commentsTargetPost = post
-                                    onOpenComments(post.id)
-                                }
-                            )
-                        }
+                        )
                     }
                 }
             }
         }
 
-        if (!isGuestMode) {
-            FloatingActionButton(
-                onClick = { showCreateDialog = true },
-                containerColor = MaterialTheme.colorScheme.secondary,
-                contentColor = MaterialTheme.colorScheme.onSecondary,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(18.dp)
-                    .testTag("create_forum_post_fab")
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = "Nueva publicación en el foro")
-            }
+        FloatingActionButton(
+            onClick = { showCreateDialog = true },
+            containerColor = MaterialTheme.colorScheme.secondary,
+            contentColor = MaterialTheme.colorScheme.onSecondary,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(18.dp)
+                .testTag("create_forum_post_fab")
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = "Nuevo registro de avistamiento")
         }
     }
 

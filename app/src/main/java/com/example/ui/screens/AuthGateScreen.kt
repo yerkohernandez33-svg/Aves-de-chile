@@ -113,7 +113,7 @@ fun AuthGateScreen(
                         shape = RoundedCornerShape(50)
                     ) {
                         Text(
-                            text = "GUÍA ORNITOLÓGICA DE CHILE",
+                            text = "GUÍA ORNITOLÓGICA PERSONAL",
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
@@ -128,7 +128,7 @@ fun AuthGateScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Más de 520 especies, identificación con IA, cantos, mapas y comunidad.",
+                        text = "Más de 520 especies, identificación con IA, cantos, mapas y bitácora privada en tu celular.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.90f)
                     )
@@ -156,86 +156,38 @@ fun AuthGateScreen(
                 )
                 FeatureRow(
                     icon = Icons.Filled.Forum,
-                    title = "Foro de Observadores",
-                    subtitle = "Comparte avistamientos, rutas y consejos con la comunidad chilena."
+                    title = "Bitácora Local de Campo",
+                    subtitle = "Guarda tus avistamientos, fotos y lugares favoritos solo en la memoria de tu teléfono."
                 )
 
-                if (!errorMessage.isNullOrBlank()) {
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer
-                        ),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Text(
-                            text = errorMessage!!,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                    ),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text(
+                        text = "Modo personal sin nube: entra directo sin correo ni contraseña. Tus registros quedan guardados únicamente en este dispositivo.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(12.dp)
+                    )
                 }
 
                 Spacer(Modifier.height(4.dp))
 
                 Button(
-                    onClick = {
-                        isLoading = true
-                        errorMessage = null
-                        AuthRepository.onGoogleSignInClicked(
-                            context = context,
-                            credentialManager = credentialManager,
-                            scope = scope,
-                            onAuthSuccess = {
-                                isLoading = false
-                                onAuthSuccess()
-                            },
-                            onAuthError = { msg ->
-                                isLoading = false
-                                errorMessage = msg
-                            },
-                            onAuthCancelled = {
-                                isLoading = false
-                            }
-                        )
-                    },
-                    enabled = !isLoading,
+                    onClick = onContinueAsGuest,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(54.dp)
-                        .testTag("google_sign_in_button")
-                ) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            strokeWidth = 2.dp
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text("Conectando con Google...")
-                    } else {
-                        Text(
-                            text = "Continuar con Google",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-
-                OutlinedButton(
-                    onClick = onContinueAsGuest,
-                    enabled = !isLoading,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
                         .testTag("guest_login_button")
                 ) {
                     Text(
-                        text = "Entrar como Invitado (sin iniciar sesión)",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
+                        text = "Entrar como Invitado",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
