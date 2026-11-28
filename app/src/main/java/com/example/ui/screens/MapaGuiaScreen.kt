@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.BirdHotspot
+import com.example.model.ChileMacrozone
 import com.example.model.ChileanZone
 import com.example.model.LocationBiomeState
 import com.example.model.RecommendedSpot
@@ -76,13 +77,21 @@ fun MapaGuiaScreen(
         hotspots + recommendedSpots.map { it.toBirdHotspot() }
     }
     var showCreateSpotDialog by remember { mutableStateOf(false) }
+    var selectedMacrozone by remember { mutableStateOf<ChileMacrozone?>(null) }
 
-    // Default highlight to Zona Austral (Torres del Paine / Patagonia) so user immediately sees rich Zona Austral data
-    var selectedHotspot by remember(allMapHotspots) {
+    val filteredHotspots = remember(allMapHotspots, selectedMacrozone) {
+        if (selectedMacrozone == null) allMapHotspots
+        else allMapHotspots.filter { ChileMacrozone.fromLatitude(it.latitude) == selectedMacrozone }
+    }
+
+    var selectedHotspot by remember(filteredHotspots) {
         mutableStateOf(
-            allMapHotspots.firstOrNull { it.id == "torres_del_paine_austral" } ?: allMapHotspots.firstOrNull()
+            filteredHotspots.firstOrNull { it.id == "torres_del_paine_austral" }
+                ?: filteredHotspots.firstOrNull()
         )
     }
+
+    val activeMacrozone = selectedMacrozone ?: selectedHotspot?.let { ChileMacrozone.fromLatitude(it.latitude) }
 
     Column(
         modifier = modifier
@@ -93,12 +102,12 @@ fun MapaGuiaScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
-            text = "Mapa Geográfico y Guía",
+            text = "Mapa de Macrozonas de Chile",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "Explora fauna, flora nativa, rutas sugeridas y puntos destacados desde el Altiplano hasta la Zona Austral.",
+            text = "Explora las 5 macrozonas (Norte Grande, Norte Chico, Central, Sur y Austral), rutas y puntos recomendados.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -129,14 +138,77 @@ fun MapaGuiaScreen(
             }
         }
 
-        // Hotspot Selector Chips
+        // Macrozonas selector strip
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            allMapHotspots.forEach { spot ->
+            FilterChip(
+                selected = selectedMacrozone == null,
+                onClick = { selectedMacrozone = null },
+                label = { Text("Todas las macrozonas") },
+                modifier = Modifier.testTag("macrozone_chip_all")
+            )
+            ChileMacrozone.entries.forEach { mz ->
+                FilterChip(
+                    selected = selectedMacrozone == mz,
+                    onClick = {
+                        selectedMacrozone = if (selectedMacrozone == mz) null else mz
+                    },
+                    label = { Text(mz.label) },
+                    modifier = Modifier.testTag("macrozone_chip_${mz.id}")
+                )
+            }
+        }
+
+        // Active Macrozona Summary Banner
+        activeMacrozone?.let { mz ->
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "Macrozona ${mz.label} (${(-mz.latStart).toInt()}°S – ${(-mz.latEnd).toInt()}°S)",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = mz.regionsSummary,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = mz.climateEcosystem,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = "Aves emblemáticas: ${mz.signatureBirds.joinToString(" · ")}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        // Hotspot Selector Chips within Macrozona
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            filteredHotspots.forEach { spot ->
                 FilterChip(
                     selected = selectedHotspot?.id == spot.id,
                     onClick = { selectedHotspot = spot },
@@ -151,8 +223,9 @@ fun MapaGuiaScreen(
             }
         }
 
-        // Interactive Chile Map + Selected Hotspot Summary
+        // Interactive Chile Macrozonas Map + Selected Hotspot Summary
         selectedHotspot?.let { spot ->
+            val spotMacrozone = ChileMacrozone.fromLatitude(spot.latitude)
             Card(
                 shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -166,10 +239,16 @@ fun MapaGuiaScreen(
                     ChileDistributionMapCanvas(
                         hotspots = allMapHotspots,
                         selectedHotspotId = spot.id,
-                        onSelectHotspot = { clicked -> selectedHotspot = clicked },
+                        selectedMacrozone = activeMacrozone,
+                        onSelectHotspot = { clicked ->
+                            selectedHotspot = clicked
+                            if (selectedMacrozone != null) {
+                                selectedMacrozone = ChileMacrozone.fromLatitude(clicked.latitude)
+                            }
+                        },
                         modifier = Modifier
-                            .width(125.dp)
-                            .height(250.dp)
+                            .width(148.dp)
+                            .height(310.dp)
                     )
 
                     Column(
@@ -181,7 +260,7 @@ fun MapaGuiaScreen(
                             shape = RoundedCornerShape(50)
                         ) {
                             Text(
-                                text = "${spot.zone.label} · ${spot.subzone}",
+                                text = "${spotMacrozone.label} · ${spot.subzone}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold,

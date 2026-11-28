@@ -168,6 +168,30 @@ class BirdCatalogRepository(private val context: Context) {
                 summary = "Ecosistema altoandino único a 4.500 m de altitud con bofedales vivos, flamencos y aves especialistas de puna."
             ),
             BirdHotspot(
+                id = "punta_choros_norte_chico",
+                name = "RN Pingüino de Humboldt y Punta de Choros",
+                zone = ChileanZone.NORTE,
+                subzone = "Costera Litoral",
+                regionName = "Coquimbo / Atacama (Norte Chico)",
+                latitude = -29.2478,
+                longitude = -71.4644,
+                mapXFraction = 0.48f,
+                mapYFraction = 0.29f,
+                keyBirds = listOf("Pingüino de Humboldt", "Yunco", "Lile", "Cormorán guanay", "Pato jergón chico"),
+                faunaHighlights = listOf("Chungungo (nutria marina)", "Delfín nariz de botella", "Zorro chilla costero"),
+                floraHighlights = listOf("Chañar y algarrobo en quebradas", "Cactáceas costeras (Copiapoa)", "Puya chilensis"),
+                suggestedRoutes = listOf(
+                    SuggestedRoute(
+                        name = "Sendero Isla Damas y Caleta Los Choros",
+                        distanceKm = "3.0 km",
+                        duration = "1 h 45 min",
+                        difficulty = "Fácil",
+                        description = "Observación costera e insular de pingüinos de Humboldt, yuncos y aves marinas de la corriente fría."
+                    )
+                ),
+                summary = "Santuario marino emblemático del Norte Chico donde la corriente de Humboldt sostiene colonias únicas de pingüinos y petreles."
+            ),
+            BirdHotspot(
                 id = "el_yali_humedal",
                 name = "Reserva Nacional El Yali",
                 zone = ChileanZone.CENTRO,
@@ -176,7 +200,7 @@ class BirdCatalogRepository(private val context: Context) {
                 latitude = -33.7652,
                 longitude = -71.7165,
                 mapXFraction = 0.44f,
-                mapYFraction = 0.41f,
+                mapYFraction = 0.42f,
                 keyBirds = listOf("Cisne coscoroba", "Flamenco chileno", "Piquero", "Churrete costero", "Pilpilén común"),
                 faunaHighlights = listOf("Coipo nativo", "Quique", "Lobo marino común en roqueríos"),
                 floraHighlights = listOf("Doca costera", "Junquillo de marisma", "Boldo y litre en quebradas"),
@@ -200,7 +224,7 @@ class BirdCatalogRepository(private val context: Context) {
                 latitude = -32.9522,
                 longitude = -71.0964,
                 mapXFraction = 0.56f,
-                mapYFraction = 0.38f,
+                mapYFraction = 0.39f,
                 keyBirds = listOf("Turca", "Tapaculo", "Churrín del norte", "Picaflor gigante", "Carpinterito"),
                 faunaHighlights = listOf("Degú común", "Zorro chilla", "Culebra de cola larga"),
                 floraHighlights = listOf("Palma chilena (Jubaea chilensis)", "Roble de Santiago", "Quillay, peumo y chagual"),
@@ -223,8 +247,8 @@ class BirdCatalogRepository(private val context: Context) {
                 regionName = "Los Ríos (Valdivia)",
                 latitude = -39.9612,
                 longitude = -73.4408,
-                mapXFraction = 0.37f,
-                mapYFraction = 0.59f,
+                mapXFraction = 0.41f,
+                mapYFraction = 0.56f,
                 keyBirds = listOf("Chucao", "Hued-hued del sur", "Carpintero negro", "Concón", "Cisne de cuello negro"),
                 faunaHighlights = listOf("Pudú del sur", "Monito del monte", "Huillín o nutria de río"),
                 floraHighlights = listOf("Alerce milenario (Fitzroya cupressoides)", "Coihue, ulmo y olivillo", "Copihue y quila densa"),
@@ -238,6 +262,54 @@ class BirdCatalogRepository(private val context: Context) {
                     )
                 ),
                 summary = "Bosque templado lluvioso único en el planeta; hogar de rinocríptidos, rapaces forestales y humedales fluviales."
+            ),
+            BirdHotspot(
+                id = "chiloe_chepu_humedal",
+                name = "Humedales de Chepu y PN Chiloé",
+                zone = ChileanZone.SUR,
+                subzone = "Selva Valdiviana",
+                regionName = "Los Lagos (Isla Grande de Chiloé)",
+                latitude = -42.0625,
+                longitude = -74.0278,
+                mapXFraction = 0.35f,
+                mapYFraction = 0.63f,
+                keyBirds = listOf("Chucao", "Martín pescador", "Zarapito de pico recto", "Pilpilén austral", "Bandurria"),
+                faunaHighlights = listOf("Zorro de Chiloé (Darwin)", "Pudú", "Nutria huillín"),
+                floraHighlights = listOf("Tepú (Tepualia stipularis)", "Arrayán", "Luma y alerce chilote"),
+                suggestedRoutes = listOf(
+                    SuggestedRoute(
+                        name = "Pasarela Bosque Hundido de Chepu",
+                        distanceKm = "3.6 km",
+                        duration = "2 h",
+                        difficulty = "Fácil",
+                        description = "Recorrido entre bosques inundados y estuario rico en garzas, martín pescador y aves migratorias australes."
+                    )
+                ),
+                summary = "Corazón insular de la Zona Sur con estuarios vírgenes, bosque húmedo chilote y aves playeras migratorias."
+            ),
+            BirdHotspot(
+                id = "aysen_rio_simpson",
+                name = "RN Río Simpson y Carretera Austral",
+                zone = ChileanZone.SUR,
+                subzone = "Zona Austral",
+                regionName = "Aysén (Coyhaique / Puerto Aysén)",
+                latitude = -45.4519,
+                longitude = -72.3094,
+                mapXFraction = 0.42f,
+                mapYFraction = 0.72f,
+                keyBirds = listOf("Pato cortacorrientes", "Carpintero negro", "Cachaña", "Hued-hued castaño", "Cóndor andino"),
+                faunaHighlights = listOf("Huemul del sur", "Puma", "Gato güiña"),
+                floraHighlights = listOf("Coigüe común y de Magallanes", "Lenga", "Chilco y calafate"),
+                suggestedRoutes = listOf(
+                    SuggestedRoute(
+                        name = "Sendero Cascada de la Virgen – Río Simpson",
+                        distanceKm = "3.2 km",
+                        duration = "1 h 45 min",
+                        difficulty = "Fácil",
+                        description = "Cañón fluvial con rápidos donde habitan patos cortacorrientes y bosques ribereños con carpinteros."
+                    )
+                ),
+                summary = "Puerta norte de la Zona Austral entre fiordos, bosques siempreverdes cordilleranos y ríos glaciares."
             ),
             BirdHotspot(
                 id = "torres_del_paine_austral",

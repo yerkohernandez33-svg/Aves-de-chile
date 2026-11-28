@@ -1,5 +1,6 @@
 package com.example.ai
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.util.Base64
 import android.util.Log
@@ -9,6 +10,7 @@ import com.example.model.AudioSpeciesCandidate
 import com.example.model.BirdIdentificationResult
 import com.example.model.BirdRarity
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.Schema
 import com.google.firebase.ai.type.content
@@ -22,8 +24,20 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 
 class GeminiBirdIdentifier(
+    private val context: Context,
     private val catalogRepository: BirdCatalogRepository
 ) {
+    private fun ensureFirebaseReady(): Boolean {
+        val appContext = context.applicationContext
+        if (FirebaseApp.getApps(appContext).isEmpty()) {
+            runCatching { FirebaseApp.initializeApp(appContext) }
+        }
+        return FirebaseApp.getApps(appContext).isNotEmpty()
+    }
+
+    private fun missingFirebaseMessage(): String =
+        "La identificación con IA requiere inicializar Firebase (app/google-services.json). " +
+            "Si compilaste en GitHub Actions, agrega el secreto GOOGLE_SERVICES_JSON o compila el proyecto desde AI Studio / Kiro con google-services.json."
     private val birdSchema = Schema.obj(
         properties = mapOf(
             "isBirdDetected" to Schema.boolean(description = "True if a wild bird or bird photograph is visible."),
@@ -87,6 +101,9 @@ class GeminiBirdIdentifier(
         audioPeakHz: Int = 0,
         locationHint: String = ""
     ): Result<BirdIdentificationResult> {
+        if (!ensureFirebaseReady()) {
+            return Result.failure(IllegalStateException(missingFirebaseMessage()))
+        }
         return try {
             val scaledBitmap = withContext(Dispatchers.Default) {
                 scaleBitmap(bitmap, maxDim = 960)
@@ -160,7 +177,12 @@ class GeminiBirdIdentifier(
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Gemini identification failed", e)
-            Result.failure(e)
+            val msg = e.localizedMessage.orEmpty()
+            if (msg.contains("FirebaseApp", ignoreCase = true)) {
+                Result.failure(IllegalStateException(missingFirebaseMessage()))
+            } else {
+                Result.failure(e)
+            }
         }
     }
 
@@ -170,6 +192,9 @@ class GeminiBirdIdentifier(
         zoneLabel: String,
         biomeLabel: String
     ): Result<AudioIdentificationResult> {
+        if (!ensureFirebaseReady()) {
+            return Result.failure(IllegalStateException(missingFirebaseMessage()))
+        }
         return try {
             val promptText = """
                 Eres un especialista en bioacústica de aves silvestres de Chile.
@@ -230,7 +255,12 @@ class GeminiBirdIdentifier(
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Gemini audio identification failed", e)
-            Result.failure(e)
+            val msg = e.localizedMessage.orEmpty()
+            if (msg.contains("FirebaseApp", ignoreCase = true)) {
+                Result.failure(IllegalStateException(missingFirebaseMessage()))
+            } else {
+                Result.failure(e)
+            }
         }
     }
 

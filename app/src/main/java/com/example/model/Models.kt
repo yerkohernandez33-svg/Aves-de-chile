@@ -18,6 +18,72 @@ enum class ChileanZone(val label: String, val subzones: List<String>) {
     }
 }
 
+enum class ChileMacrozone(
+    val id: String,
+    val label: String,
+    val latStart: Double,
+    val latEnd: Double,
+    val regionsSummary: String,
+    val climateEcosystem: String,
+    val signatureBirds: List<String>
+) {
+    NORTE_GRANDE(
+        id = "norte_grande",
+        label = "Norte Grande",
+        latStart = -17.5,
+        latEnd = -26.0,
+        regionsSummary = "Arica y Parinacota · Tarapacá · Antofagasta",
+        climateEcosystem = "Desierto costero de neblina, salares y altiplano sobre 4.000 m",
+        signatureBirds = listOf("Tagua gigante", "Flamenco andino", "Suri", "Picaflor de Arica", "Saca-tu-real")
+    ),
+    NORTE_CHICO(
+        id = "norte_chico",
+        label = "Norte Chico",
+        latStart = -26.0,
+        latEnd = -32.2,
+        regionsSummary = "Atacama · Coquimbo",
+        climateEcosystem = "Valles transversales, islas marinas de Humboldt y matorral semidesértico",
+        signatureBirds = listOf("Pingüino de Humboldt", "Yunco", "Loro tricahue", "Churrete costero", "Tenca")
+    ),
+    ZONA_CENTRAL(
+        id = "zona_central",
+        label = "Zona Central",
+        latStart = -32.2,
+        latEnd = -38.0,
+        regionsSummary = "Valparaíso · Metropolitana · O'Higgins · Maule · Ñuble",
+        climateEcosystem = "Clima mediterráneo, bosque esclerófilo, cordillera alta y humedales costeros",
+        signatureBirds = listOf("Turca", "Tapaculo", "Picaflor gigante", "Cisne coscoroba", "Cóndor andino")
+    ),
+    ZONA_SUR(
+        id = "zona_sur",
+        label = "Zona Sur",
+        latStart = -38.0,
+        latEnd = -43.5,
+        regionsSummary = "Biobío · La Araucanía · Los Ríos · Los Lagos (Chiloé)",
+        climateEcosystem = "Selva valdiviana siempreverde, lagos glaciales, volcanes y archipiélagos",
+        signatureBirds = listOf("Chucao", "Hued-hued del sur", "Carpintero negro", "Cisne de cuello negro", "Concón")
+    ),
+    ZONA_AUSTRAL(
+        id = "zona_austral",
+        label = "Zona Austral",
+        latStart = -43.5,
+        latEnd = -56.0,
+        regionsSummary = "Aysén · Magallanes y Antártica Chilena",
+        climateEcosystem = "Fiordos, bosques de lenga, estepa patagónica y canales subantárticos",
+        signatureBirds = listOf("Pingüino rey", "Ñandú (Choique)", "Rayadito subantártico", "Quetru no volador", "Pato cortacorrientes")
+    );
+
+    companion object {
+        fun fromLatitude(lat: Double): ChileMacrozone = when {
+            lat > -26.0 -> NORTE_GRANDE
+            lat > -32.2 -> NORTE_CHICO
+            lat > -38.0 -> ZONA_CENTRAL
+            lat > -43.5 -> ZONA_SUR
+            else -> ZONA_AUSTRAL
+        }
+    }
+}
+
 enum class BirdRarity(
     val id: String,
     val labelEs: String,

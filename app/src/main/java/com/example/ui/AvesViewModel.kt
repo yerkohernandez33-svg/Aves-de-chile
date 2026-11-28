@@ -92,7 +92,7 @@ class AvesViewModel(
     private val guestStore = LocalGuestStore(application)
     private val firestoreRepo: FirestoreRepository? =
         if (isGuestMode) null else FirestoreRepository(application)
-    private val geminiIdentifier = GeminiBirdIdentifier(catalogRepo)
+    private val geminiIdentifier = GeminiBirdIdentifier(application, catalogRepo)
     val locationManager = LocationBiomeManager(application)
     val songPlayer = BirdSongPlayer(mediaRepo, viewModelScope)
     val micAnalyzer = AudioCaptureAnalyzer(viewModelScope)
