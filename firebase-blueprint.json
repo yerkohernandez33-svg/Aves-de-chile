@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Explorer profile, storage plan tier, and active bird avatar reward.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase UID" },
+        "displayName": { "type": "string", "description": "Public explorer name" },
+        "planTier": { "type": "string", "enum": ["free", "pro_trial"], "description": "Storage subscription tier" },
+        "activeAvatarUrl": { "type": "string", "description": "URL of equipped bird avatar reward" },
+        "activeAvatarSpecies": { "type": "string", "description": "Common name of equipped bird avatar" },
+        "unlockedAvatarsCount": { "type": "integer", "description": "Total unlocked bird avatars" },
+        "totalPhotosCount": { "type": "integer", "description": "Total captured bird photos" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "planTier", "unlockedAvatarsCount", "totalPhotosCount", "createdAt", "updatedAt"]
+    },
+    "AlbumPhoto": {
+      "title": "AlbumPhoto",
+      "description": "AI-identified Chilean bird capture stored in user album (max 5 per species on free tier).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "speciesId": { "type": "string" },
+        "commonName": { "type": "string" },
+        "scientificName": { "type": "string" },
+        "zone": { "type": "string", "enum": ["Zona Norte", "Zona Centro", "Zona Sur"] },
+        "subzone": { "type": "string" },
+        "biome": { "type": "string", "enum": ["URBANO", "RURAL", "MONTANA", "PLAYA", "BOSQUE"] },
+        "rarity": { "type": "string", "enum": ["COMUN", "MODERADA", "DIFICIL", "RARA", "MITICA"] },
+        "slotIndex": { "type": "integer" },
+        "confidence": { "type": "integer" },
+        "notes": { "type": "string" },
+        "thumbnailBase64": { "type": "string" },
+        "rewardAvatarUrl": { "type": "string" },
+        "audioPeakHz": { "type": "integer" },
+        "locationLabel": { "type": "string" },
+        "capturedDate": { "type": "string" },
+        "cameraDevice": { "type": "string" },
+        "gearNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "speciesId", "commonName", "scientificName", "zone", "subzone", "biome", "rarity", "slotIndex", "confidence", "notes", "thumbnailBase64", "createdAt", "updatedAt"]
+    },
+    "UnlockedAvatar": {
+      "title": "UnlockedAvatar",
+      "description": "Professional wildlife bird avatar unlocked by spotting a species.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "speciesId": { "type": "string" },
+        "commonName": { "type": "string" },
+        "scientificName": { "type": "string" },
+        "rarity": { "type": "string", "enum": ["COMUN", "MODERADA", "DIFICIL", "RARA", "MITICA"] },
+        "avatarUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "speciesId", "commonName", "scientificName", "rarity", "avatarUrl", "createdAt"]
+    },
+    "ForumPost": {
+      "title": "ForumPost",
+      "description": "Community birdwatching sighting, photo, experience, or field tip.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorAvatarUrl": { "type": "string" },
+        "speciesName": { "type": "string" },
+        "zone": { "type": "string", "enum": ["Zona Norte", "Zona Centro", "Zona Sur"] },
+        "category": { "type": "string", "enum": ["Avistamiento", "Consejo de campo", "Experiencia"] },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "photoBase64": { "type": "string" },
+        "locationHint": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "speciesName", "zone", "category", "title", "body", "visibility", "likesCount", "commentsCount", "createdAt", "updatedAt"]
+    },
+    "ForumComment": {
+      "title": "ForumComment",
+      "description": "Community reply on a forum post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorAvatarUrl": { "type": "string" },
+        "text": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorId", "authorName", "text", "visibility", "createdAt"]
+    },
+    "RecommendedSpot": {
+      "title": "RecommendedSpot",
+      "description": "Community-recommended safe and accessible birding point in Chile.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "name": { "type": "string" },
+        "zone": { "type": "string", "enum": ["Zona Norte", "Zona Centro", "Zona Sur"] },
+        "subzone": { "type": "string" },
+        "regionName": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "description": { "type": "string" },
+        "targetBirds": { "type": "string" },
+        "accessibilityLevel": { "type": "string", "enum": ["Acceso universal", "Sendero plano / Familiar", "Baja dificultad / Mirador", "Auto hasta el punto"] },
+        "safetyNotes": { "type": "string" },
+        "safetyConfirmed": { "type": "boolean" },
+        "isPublicAccess": { "type": "boolean" },
+        "hasParking": { "type": "boolean" },
+        "hasRestrooms": { "type": "boolean" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "votesCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "name", "zone", "subzone", "latitude", "longitude", "description", "accessibilityLevel", "safetyNotes", "safetyConfirmed", "isPublicAccess", "hasParking", "hasRestrooms", "visibility", "votesCount", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and Pro storage plan state."
+    },
+    "/users/{userId}/album_photos/{photoId}": {
+      "schema": { "$ref": "#/entities/AlbumPhoto" },
+      "description": "User bird sighting album photos grouped by species."
+    },
+    "/users/{userId}/unlocked_avatars/{speciesId}": {
+      "schema": { "$ref": "#/entities/UnlockedAvatar" },
+      "description": "Bird profile avatars unlocked based on species rarity."
+    },
+    "/forum_posts/{postId}": {
+      "schema": { "$ref": "#/entities/ForumPost" },
+      "description": "Community sightings, photos, and tips."
+    },
+    "/forum_posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/ForumComment" },
+      "description": "Comments on community forum posts."
+    },
+    "/sighting_spots/{spotId}": {
+      "schema": { "$ref": "#/entities/RecommendedSpot" },
+      "description": "Safe and accessible community birdwatching spots."
+    }
+  }
+}

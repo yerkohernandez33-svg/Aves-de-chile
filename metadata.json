@@ -1,0 +1,6 @@
+{
+  "name": "Aves de Chile",
+  "description": "Guía de avistamiento e identificación de más de 500 aves chilenas con IA, álbum por especies, cantos, mapas por zonas y comunidad.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

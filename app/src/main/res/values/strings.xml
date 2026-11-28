@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Aves de Chile</string>
+    <string name="tab_catalog">Aves</string>
+    <string name="tab_identify">Identificar</string>
+    <string name="tab_album">Álbum</string>
+    <string name="tab_map">Mapa</string>
+    <string name="tab_forum">Foro</string>
+    <string name="sign_in_google">Continuar con Google</string>
+    <string name="pro_upgrade_cta">Explorador Pro</string>
+</resources>
