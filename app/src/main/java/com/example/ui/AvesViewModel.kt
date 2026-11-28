@@ -666,7 +666,7 @@ class AvesViewModel(
         val repo = firestoreRepo ?: return
         val profile = userProfile.value
         val displayName = profile?.displayName?.takeIf { it.isNotBlank() }
-            ?: Firebase.auth.currentUser?.displayName
+            ?: (if (!isGuestMode) runCatching { Firebase.auth.currentUser?.displayName }.getOrNull() else null)
             ?: "Observador Chileno"
         val avatarUrl = profile?.activeAvatarUrl.orEmpty()
         viewModelScope.launch {
@@ -727,7 +727,7 @@ class AvesViewModel(
         val repo = firestoreRepo ?: return
         val profile = userProfile.value
         val displayName = profile?.displayName?.takeIf { it.isNotBlank() }
-            ?: Firebase.auth.currentUser?.displayName
+            ?: (if (!isGuestMode) runCatching { Firebase.auth.currentUser?.displayName }.getOrNull() else null)
             ?: "Observador Chileno"
         val avatarUrl = profile?.activeAvatarUrl.orEmpty()
         viewModelScope.launch {
@@ -749,7 +749,7 @@ class AvesViewModel(
         }
         val profile = userProfile.value
         val authorName = profile?.displayName?.takeIf { it.isNotBlank() }
-            ?: Firebase.auth.currentUser?.displayName
+            ?: (if (!isGuestMode) runCatching { Firebase.auth.currentUser?.displayName }.getOrNull() else null)
             ?: "Observador Chileno"
 
         if (isGuestMode || firestoreRepo == null) {

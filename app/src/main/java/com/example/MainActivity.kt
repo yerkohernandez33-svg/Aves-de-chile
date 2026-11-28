@@ -105,24 +105,32 @@ private fun AvesAppRoot() {
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    val firebaseReady = remember(context) { AuthRepository.isFirebaseConfigured(context) }
+
+    var currentUser by remember {
+        mutableStateOf(if (firebaseReady) Firebase.auth.currentUser else null)
+    }
     var isGuestMode by rememberSaveable { mutableStateOf(false) }
 
-    DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            currentUser = auth.currentUser
-            if (auth.currentUser != null) {
-                isGuestMode = false
+    DisposableEffect(firebaseReady) {
+        if (!firebaseReady) {
+            onDispose { }
+        } else {
+            val listener = FirebaseAuth.AuthStateListener { auth ->
+                currentUser = auth.currentUser
+                if (auth.currentUser != null) {
+                    isGuestMode = false
+                }
             }
-        }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose {
-            Firebase.auth.removeAuthStateListener(listener)
+            Firebase.auth.addAuthStateListener(listener)
+            onDispose {
+                Firebase.auth.removeAuthStateListener(listener)
+            }
         }
     }
 
-    LaunchedEffect(Unit) {
-        if (Firebase.auth.currentUser == null && !isGuestMode) {
+    LaunchedEffect(firebaseReady) {
+        if (firebaseReady && Firebase.auth.currentUser == null && !isGuestMode) {
             AuthRepository.attemptAutoSignIn(
                 context = context,
                 credentialManager = credentialManager,
@@ -142,7 +150,7 @@ private fun AvesAppRoot() {
             AuthGateScreen(
                 onAuthSuccess = {
                     isGuestMode = false
-                    currentUser = Firebase.auth.currentUser
+                    currentUser = if (firebaseReady) Firebase.auth.currentUser else null
                 },
                 onContinueAsGuest = {
                     isGuestMode = true
