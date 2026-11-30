@@ -220,7 +220,7 @@ private fun AuthenticatedAvesShell(
         }
     }
 
-    val maxPerSpecies = if (userProfile?.planTier == "pro_trial") 50 else 5
+    val maxPerSpecies = Int.MAX_VALUE
 
     AvesDeChileTheme(biome = locationState.biome) {
         BiomeBackdrop(biome = locationState.biome) {

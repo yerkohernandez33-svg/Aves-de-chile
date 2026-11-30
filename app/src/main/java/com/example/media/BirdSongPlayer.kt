@@ -78,10 +78,14 @@ class BirdSongPlayer(
             }
             mediaPlayer = mp
             mp.start()
+            val sourceLabel = when {
+                url.contains("xeno-canto.org", ignoreCase = true) -> "Grabación de campo real · Xeno-Canto"
+                else -> "Grabación de campo · Wikimedia Commons"
+            }
             _state.value = SongPlaybackState(
                 playingSpeciesId = species.id,
                 isLoading = false,
-                sourceLabel = "Grabación de campo (Wikimedia)"
+                sourceLabel = sourceLabel
             )
             var tick = 0
             while (mp.isPlaying && playJob?.isActive == true && tick < 90) {

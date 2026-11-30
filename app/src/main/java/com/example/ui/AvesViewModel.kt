@@ -513,8 +513,7 @@ class AvesViewModel(
             .take(5)
     }
 
-    fun maxPhotosAllowedPerSpecies(): Int =
-        if (userProfile.value?.planTier == "pro_trial") 50 else 5
+    fun maxPhotosAllowedPerSpecies(): Int = Int.MAX_VALUE
 
     fun countPhotosForSpecies(speciesId: String): Int =
         albumPhotos.value.count { it.speciesId == speciesId }
@@ -534,12 +533,6 @@ class AvesViewModel(
         }
         val speciesId = state.matchedSpecies?.id ?: res.matchedSpeciesId
         val existingCount = countPhotosForSpecies(speciesId)
-        val limit = maxPhotosAllowedPerSpecies()
-        if (existingCount >= limit) {
-            _proLimitSpeciesName.value = res.commonNameEs
-            _showProUpgradeSheet.value = true
-            return
-        }
 
         viewModelScope.launch {
             val thumbBase64 = GeminiBirdIdentifier.encodeThumbnailBase64(state.bitmap)
@@ -571,18 +564,18 @@ class AvesViewModel(
             if (isGuestMode || firestoreRepo == null) {
                 val unlocked = guestStore.savePhotoAndUnlockAvatar(photo, avatarUrl)
                 _snackbarMessage.value = if (unlocked) {
-                    "¡${res.commonNameEs} guardado localmente (${existingCount + 1}/$limit) y avatar desbloqueado!"
+                    "¡${res.commonNameEs} guardado y avatar desbloqueado!"
                 } else {
-                    "Foto ${existingCount + 1}/$limit de ${res.commonNameEs} guardada en modo invitado."
+                    "Foto de ${res.commonNameEs} guardada en modo invitado."
                 }
                 _identificationState.value = IdentificationUiState.Idle
             } else {
                 firestoreRepo.saveAlbumPhoto(photo, avatarUrl).fold(
                     onSuccess = { unlockedNewAvatar ->
                         _snackbarMessage.value = if (unlockedNewAvatar) {
-                            "¡${res.commonNameEs} guardado (${existingCount + 1}/$limit) y avatar desbloqueado!"
+                            "¡${res.commonNameEs} guardado y avatar desbloqueado!"
                         } else {
-                            "Foto ${existingCount + 1}/$limit de ${res.commonNameEs} guardada en tu álbum."
+                            "Foto de ${res.commonNameEs} guardada en tu álbum."
                         }
                         _identificationState.value = IdentificationUiState.Idle
                     },

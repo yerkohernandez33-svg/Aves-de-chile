@@ -7,6 +7,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import org.json.JSONArray
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -171,6 +172,56 @@ class BirdMediaRepository(context: Context) {
     }
 
     private fun fetchCommonsAudio(scientificName: String): String? {
+        // 1. Xeno-Canto: repositorio principal de grabaciones de campo reales
+        fetchXenoCantoAudio(scientificName)?.let { return it }
+        // 2. Fallback: Wikimedia Commons
+        return fetchCommonsAudioFallback(scientificName)
+    }
+
+    /**
+     * Xeno-Canto API v2 — más de 4.700 grabaciones de aves chilenas.
+     * Retorna la URL directa del MP3 de la grabación con mejor calidad ("A" o "B") grabada en Chile.
+     * Licencia CC: atribución requerida, uso no comercial libre.
+     */
+    private fun fetchXenoCantoAudio(scientificName: String): String? {
+        val encoded = Uri.encode("\"$scientificName\" cnt:\"Chile\"")
+        val url = "https://xeno-canto.org/api/2/recordings?query=$encoded"
+        val json = executeGetJson(url) ?: return null
+        val recordings = json.optJSONArray("recordings") ?: return null
+
+        // Preferir calidad A > B > C, tipo "song" > "call" > cualquier otro
+        val qualityOrder = listOf("A", "B", "C", "D", "E")
+        val typeOrder = listOf("song", "call")
+
+        var best: JSONObject? = null
+        var bestQIdx = Int.MAX_VALUE
+        var bestTIdx = Int.MAX_VALUE
+
+        for (i in 0 until recordings.length()) {
+            val rec = recordings.optJSONObject(i) ?: continue
+            val file = rec.optString("file", "")
+            if (file.isBlank()) continue
+            val q = qualityOrder.indexOf(rec.optString("q", "E").uppercase())
+            val t = typeOrder.indexOf(rec.optString("type", "").lowercase().split(",").firstOrNull()?.trim() ?: "")
+                .let { if (it < 0) typeOrder.size else it }
+            if (q < bestQIdx || (q == bestQIdx && t < bestTIdx)) {
+                bestQIdx = q
+                bestTIdx = t
+                best = rec
+            }
+        }
+
+        val file = best?.optString("file") ?: return null
+        // Xeno-Canto devuelve URLs como "//xeno-canto.org/sounds/uploaded/..."
+        return when {
+            file.startsWith("https://") -> file
+            file.startsWith("//") -> "https:$file"
+            file.startsWith("/") -> "https://xeno-canto.org$file"
+            else -> null
+        }
+    }
+
+    private fun fetchCommonsAudioFallback(scientificName: String): String? {
         val encoded = Uri.encode("$scientificName filetype:audio")
         val url =
             "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=$encoded&gsrnamespace=6&gsrlimit=2&prop=imageinfo&iiprop=url&format=json"
